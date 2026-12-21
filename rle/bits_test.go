@@ -1,6 +1,7 @@
 package rlepluslazy
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -82,5 +83,41 @@ func testIter(t *testing.T, ctor func(t *testing.T, bits []uint64) BitIterator) 
 		assert.False(t, iter.HasNext())
 		_, err = iter.Nth(0)
 		assert.Equal(t, ErrEndOfIterator, err)
+	}
+}
+
+func TestIt2bExhaustedNextAndMaxUint64Nth(t *testing.T) {
+	ri, err := RunsFromSlice([]uint64{1, 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bi, err := BitsFromRuns(ri)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for bi.HasNext() {
+		if _, err := bi.Next(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Calling Next() after exhaustion must return ErrEndOfIterator without underflowing run.Len.
+	if _, err := bi.Next(); err != ErrEndOfIterator {
+		t.Fatalf("expected ErrEndOfIterator on exhausted Next(), got %v", err)
+	}
+	if bi.HasNext() {
+		t.Fatalf("expected HasNext() to remain false after exhausted Next()")
+	}
+
+	// Calling Nth(math.MaxUint64) must not wrap n+1 to 0.
+	ri2, err := RunsFromSlice([]uint64{1, 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bi2, err := BitsFromRuns(ri2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := bi2.Nth(math.MaxUint64); err != ErrEndOfIterator {
+		t.Fatalf("expected ErrEndOfIterator for Nth(math.MaxUint64), got %v", err)
 	}
 }
