@@ -1,6 +1,7 @@
 package rlepluslazy
 
 import (
+	"math"
 	"errors"
 	"sort"
 )
@@ -19,6 +20,9 @@ func (it *it2b) HasNext() bool {
 }
 
 func (it *it2b) Next() (uint64, error) {
+	if !it.HasNext() {
+		return 0, ErrEndOfIterator
+	}
 	it.run.Len--
 	res := it.curIdx
 	it.curIdx++
@@ -26,6 +30,19 @@ func (it *it2b) Next() (uint64, error) {
 }
 
 func (it *it2b) Nth(n uint64) (uint64, error) {
+	if !it.HasNext() {
+		return 0, ErrEndOfIterator
+	}
+	if n == math.MaxUint64 {
+		for it.HasNext() {
+			it.curIdx += it.run.Len
+			it.run.Len = 0
+			if err := it.prep(); err != nil {
+				return 0, err
+			}
+		}
+		return 0, ErrEndOfIterator
+	}
 	skip := n + 1
 	for it.run.Len < skip {
 		if !it.HasNext() {
